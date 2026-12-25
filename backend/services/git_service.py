@@ -34,9 +34,23 @@ def _run_git(args: list[str], cwd: str) -> subprocess.CompletedProcess:
 
 def _resolve_user_repo_path(username: str) -> str:
     base_path = Path(BASE_REPO_DIR).resolve()
+    # Usernames are path components, not paths. Check both separator styles so
+    # Windows-form traversal is rejected when the API runs on POSIX too.
+    if (
+        not username
+        or username in {".", ".."}
+        or "/" in username
+        or "\\" in username
+    ):
+        raise ValueError("Username must be a single repository path component")
+
     candidate = (base_path / username).resolve()
-    if os.path.commonpath([str(base_path), str(candidate)]) != str(base_path):
-        raise ValueError("Resolved repository path escaped the allowed directory")
+    try:
+        candidate.relative_to(base_path)
+    except ValueError:
+        raise ValueError(
+            "Resolved repository path escaped the allowed directory"
+        ) from None
     return str(candidate)
 
 

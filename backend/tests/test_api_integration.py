@@ -316,6 +316,30 @@ class TaskApiIntegrationTests(unittest.TestCase):
             message="Not authenticated",
         )
 
+    def test_tasks_are_isolated_between_users(self):
+        owner_headers = self._register_and_login("owneruser")
+        create_response = self.client.post(
+            "/api/v1/tasks/create",
+            json_body={"input_text": "private task"},
+            headers=owner_headers,
+        )
+        self.assertEqual(create_response.status_code, 201)
+        task_id = self.client.get(
+            "/api/v1/tasks/pending", headers=owner_headers
+        ).json()[0]["id"]
+
+        other_headers = self._register_and_login("otheruser")
+        self.assertEqual(
+            self.client.get("/api/v1/tasks/pending", headers=other_headers).json(),
+            [],
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/v1/tasks/complete/{task_id}", headers=other_headers
+            ).status_code,
+            404,
+        )
+
     def test_task_creation_rejects_invalid_payload(self):
         headers = self._register_and_login()
 

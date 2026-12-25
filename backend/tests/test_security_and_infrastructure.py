@@ -34,7 +34,9 @@ class SecurityAndInfrastructureTests(unittest.TestCase):
         original_env = os.environ.copy()
         try:
             os.environ["GROWLOG_ENV"] = "production"
-            os.environ.pop("GROWLOG_JWT_SECRET", None)
+            # An empty process value prevents backend/.env from supplying a
+            # developer secret during this configuration reload.
+            os.environ["GROWLOG_JWT_SECRET"] = ""
             os.environ["GROWLOG_DATABASE_URL"] = "sqlite:///:memory:"
             with self.assertRaises(RuntimeError):
                 import backend.config as config_module

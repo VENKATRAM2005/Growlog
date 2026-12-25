@@ -1,21 +1,17 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.models.task import Task, TaskStatus
 from backend.services.log_service import regenerate_logs
+from backend.utils.time import utcnow_naive
 
 MAX_TASKS_PER_REQUEST = 25
 MAX_TASK_TITLE_LENGTH = 120
 TASK_TITLE_SPLIT_PATTERN = re.compile(r"[,\n;]+")
-
-
-def utcnow() -> datetime:
-    return datetime.utcnow()
 
 
 def normalize_task_title(raw: str) -> str:
@@ -26,7 +22,9 @@ def normalize_task_title(raw: str) -> str:
     if len(normalized) > MAX_TASK_TITLE_LENGTH:
         raise HTTPException(
             status_code=400,
-            detail=f"Task titles must be at most {MAX_TASK_TITLE_LENGTH} characters long",
+            detail=(
+                f"Task titles must be at most {MAX_TASK_TITLE_LENGTH} characters long"
+            ),
         )
     return normalized
 
@@ -57,7 +55,7 @@ def parse_task_titles(input_text: str) -> list[str]:
 
 
 def create_tasks_for_user(db: Session, user, input_text: str) -> list[Task]:
-    created_at = utcnow()
+    created_at = utcnow_naive()
     tasks = [
         Task(
             title=title,
@@ -101,7 +99,7 @@ def complete_task_for_user(db: Session, user, task_id: int) -> tuple[Task, bool]
         return task, True
 
     task.status = TaskStatus.COMPLETED
-    task.completed_at = utcnow()
+    task.completed_at = utcnow_naive()
     db.commit()
     db.refresh(task)
 

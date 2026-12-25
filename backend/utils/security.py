@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -29,12 +29,12 @@ def create_access_token(data: dict) -> str:
     if "sub" not in payload or not payload["sub"]:
         raise ValueError("JWT payload must contain 'sub'.")
 
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now(UTC) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     payload.update(
         {
             "exp": expire,
-            "iat": datetime.now(timezone.utc),
+            "iat": datetime.now(UTC),
         }
     )
 
@@ -42,17 +42,13 @@ def create_access_token(data: dict) -> str:
 
 
 def decode_access_token(token: str) -> dict:
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM],
-        )
+    payload = jwt.decode(
+        token,
+        SECRET_KEY,
+        algorithms=[ALGORITHM],
+    )
 
-        if "sub" not in payload:
-            raise JWTError("Missing subject")
+    if "sub" not in payload:
+        raise JWTError("Missing subject")
 
-        return payload
-
-    except JWTError:
-        raise
+    return payload

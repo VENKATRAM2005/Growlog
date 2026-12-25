@@ -16,6 +16,7 @@ import { SkeletonCard } from "@/components/shared/SkeletonCard"
 import TaskInputPanel from "@/components/tasks/TaskInputPanel"
 
 import {
+  useDashboardAnalytics,
   useMonthlyAnalytics,
   useWeeklyAnalytics,
 } from "@/features/analytics/hooks"
@@ -28,12 +29,12 @@ import {
 import {
   calculateCompletionRate,
   calculateMomentumScore,
-  calculateStreak,
   getPeakDay,
 } from "@/lib/product-metrics"
 
 import { useWorkspaceSession } from "@/lib/use-workspace-session"
 export default function TodayPage() {
+  const gitSyncEnabled = process.env.NEXT_PUBLIC_GIT_SYNC_ENABLED === "true"
   const session = useWorkspaceSession({
   requireRepo: false,
   })
@@ -41,6 +42,7 @@ export default function TodayPage() {
   const completedTasks = useCompletedTasks()
   const weeklyAnalytics = useWeeklyAnalytics()
   const monthlyAnalytics = useMonthlyAnalytics()
+  const dashboardAnalytics = useDashboardAnalytics()
 
 if (!session.token || session.isCheckingSession) {
   return (
@@ -58,7 +60,7 @@ if (!session.token || session.isCheckingSession) {
   }
 
   const hasFatalError =
-    pendingTasks.isError || completedTasks.isError || weeklyAnalytics.isError || monthlyAnalytics.isError
+    pendingTasks.isError || completedTasks.isError || weeklyAnalytics.isError || monthlyAnalytics.isError || dashboardAnalytics.isError
 
   if (hasFatalError) {
     return (
@@ -74,9 +76,8 @@ if (!session.token || session.isCheckingSession) {
   const pending = pendingTasks.data ?? []
   const completed = completedTasks.data ?? []
   const weekly = weeklyAnalytics.data
-  const monthly = monthlyAnalytics.data
   const momentumScore = calculateMomentumScore({ weekly, completedTasks: completed, pendingTasks: pending })
-  const streak = calculateStreak(weekly, monthly)
+  const streak = dashboardAnalytics.data?.current_streak ?? 0
   const completionRate = calculateCompletionRate(completed, pending)
   const peakDay = getPeakDay(weekly)
   const weeklyTotal = weekly?.completed_counts.reduce((sum, current) => sum + current, 0) ?? 0
@@ -140,7 +141,7 @@ if (!session.token || session.isCheckingSession) {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
-            {(pendingTasks.isLoading || completedTasks.isLoading || weeklyAnalytics.isLoading || monthlyAnalytics.isLoading) ? (
+            {(pendingTasks.isLoading || completedTasks.isLoading || weeklyAnalytics.isLoading || monthlyAnalytics.isLoading || dashboardAnalytics.isLoading) ? (
               <>
                 <SkeletonCard />
                 <SkeletonCard />
@@ -196,8 +197,20 @@ if (!session.token || session.isCheckingSession) {
           />
           <MetricCard
             title="Archive status"
-            value={session.user.github_repo ? "Live" : "Off"}
-            caption={session.user.github_repo ? "Your proof-of-progress layer is connected." : "Connect a repo to turn progress into artifacts."}
+            value={
+              session.user.github_repo
+                ? gitSyncEnabled
+                  ? "Live"
+                  : "Connected"
+                : "Off"
+            }
+            caption={
+              session.user.github_repo
+                ? gitSyncEnabled
+                  ? "Your repository sync is enabled."
+                  : "Repository connected; automatic sync is disabled."
+                : "Connect a repo to turn progress into artifacts."
+            }
             icon={ArrowUpRight}
           />
         </div>
@@ -228,7 +241,9 @@ if (!session.token || session.isCheckingSession) {
                 <div className="text-sm text-muted-foreground">System confidence</div>
                 <p className="mt-2 text-sm leading-6">
                   {session.user.github_repo
-                    ? "Your repo is connected, so every close can become a narratable artifact."
+                    ? gitSyncEnabled
+                      ? "Your repo is connected, so every close can become a narratable artifact."
+                      : "Your repo is connected. Automatic GitHub sync is disabled."
                     : "Connecting a repo turns momentum into something portable and reviewable."}
                 </p>
               </div>

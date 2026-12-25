@@ -1,4 +1,4 @@
-import { MonthlyAnalyticsResponse, WeeklyAnalyticsResponse } from "../features/analytics/types"
+import { WeeklyAnalyticsResponse } from "../features/analytics/types"
 import { Task } from "../features/tasks/types"
 
 function clamp(value: number, min: number, max: number) {
@@ -22,24 +22,6 @@ export function calculateMomentumScore({
 
   const rawScore = 45 + weeklyTotal * 4 + completionRate * 25 - Math.max(0, pending - 3) * 2
   return clamp(Math.round(rawScore), 0, 99)
-}
-
-export function calculateStreak(weekly?: WeeklyAnalyticsResponse, monthly?: MonthlyAnalyticsResponse) {
-  const counts = [...(monthly?.completed_counts ?? []), ...(weekly?.completed_counts ?? [])]
-  if (!counts.length) {
-    return 0
-  }
-
-  let streak = 0
-  for (let index = counts.length - 1; index >= 0; index -= 1) {
-    if ((counts[index] ?? 0) > 0) {
-      streak += 1
-    } else if (streak > 0) {
-      break
-    }
-  }
-
-  return streak
 }
 
 export function calculateCompletionRate(completedTasks?: Task[], pendingTasks?: Task[]) {

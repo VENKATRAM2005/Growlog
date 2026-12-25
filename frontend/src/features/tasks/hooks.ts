@@ -45,6 +45,7 @@ export function useCompleteTask() {
       queryClient.invalidateQueries({ queryKey: ["weeklyAnalytics"] })
       queryClient.invalidateQueries({ queryKey: ["monthlyAnalytics"] })
       queryClient.invalidateQueries({ queryKey: ["analytics", "dashboard"] })
+      queryClient.invalidateQueries({ queryKey: ["analytics", "heatmap"] })
     },
   })
 }

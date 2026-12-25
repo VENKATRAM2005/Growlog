@@ -6,9 +6,9 @@ import { BarChart3, FileText, ListTodo, LogOut, Settings2, Sparkles, TimerReset 
 
 import { Button } from "@/components/ui/button"
 import { useCompletedTasks, usePendingTasks } from "../../features/tasks/hooks"
-import { useMonthlyAnalytics, useWeeklyAnalytics } from "../../features/analytics/hooks"
+import { useDashboardAnalytics, useWeeklyAnalytics } from "../../features/analytics/hooks"
 import { clearToken } from "../../lib/auth"
-import { calculateMomentumScore, calculateStreak } from "../../lib/product-metrics"
+import { calculateMomentumScore } from "../../lib/product-metrics"
 import ThemeToggle from "../theme/ThemeToggle"
 
 const navItems = [
@@ -25,14 +25,14 @@ export default function Sidebar() {
   const { data: pendingTasks } = usePendingTasks()
   const { data: completedTasks } = useCompletedTasks()
   const { data: weeklyAnalytics } = useWeeklyAnalytics()
-  const { data: monthlyAnalytics } = useMonthlyAnalytics()
+  const { data: dashboardAnalytics } = useDashboardAnalytics()
 
   const momentumScore = calculateMomentumScore({
     weekly: weeklyAnalytics,
     completedTasks,
     pendingTasks,
   })
-  const streak = calculateStreak(weeklyAnalytics, monthlyAnalytics)
+  const streak = dashboardAnalytics?.current_streak ?? 0
   const weeklyCompleted = weeklyAnalytics?.completed_counts.reduce((sum, count) => sum + count, 0) ?? 0
 
   return (

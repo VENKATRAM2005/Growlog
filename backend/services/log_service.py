@@ -1,46 +1,35 @@
 import calendar
 import logging
 import os
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy.orm import Session
 
 from backend.config import ENABLE_GIT_PUSH
 from backend.models.task import Task, TaskStatus
 from backend.services.git_service import git_commit_and_push
+from backend.utils.time import utcnow_naive
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 logger = logging.getLogger("growlog.logs")
 
 
 def _daily_file_paths(user, target_date: date) -> list[str]:
-    # Keep a local copy in `backend/logs/` for debugging, but commit from
-    # `backend/user_repos/{username}/logs/`.
-    backend_logs_dir = os.path.join(BACKEND_DIR, "logs")
     user_repo_logs_dir = os.path.join(BACKEND_DIR, "user_repos", user.username, "logs")
 
-    os.makedirs(backend_logs_dir, exist_ok=True)
     os.makedirs(user_repo_logs_dir, exist_ok=True)
 
     filename = f"{target_date}.txt"
-    return [
-        os.path.join(backend_logs_dir, filename),
-        os.path.join(user_repo_logs_dir, filename),
-    ]
+    return [os.path.join(user_repo_logs_dir, filename)]
 
 
 def _monthly_file_paths(user, target_month: date) -> list[str]:
-    backend_logs_dir = os.path.join(BACKEND_DIR, "logs")
     user_repo_logs_dir = os.path.join(BACKEND_DIR, "user_repos", user.username, "logs")
 
-    os.makedirs(backend_logs_dir, exist_ok=True)
     os.makedirs(user_repo_logs_dir, exist_ok=True)
 
     filename = f"{target_month.year}-{target_month.month:02d}.txt"
-    return [
-        os.path.join(backend_logs_dir, filename),
-        os.path.join(user_repo_logs_dir, filename),
-    ]
+    return [os.path.join(user_repo_logs_dir, filename)]
 
 
 def _format_daily_log(db: Session, user, target_date: date) -> str:
@@ -70,7 +59,8 @@ def _format_daily_log(db: Session, user, target_date: date) -> str:
         if task.status == TaskStatus.COMPLETED and task.completed_at is not None:
             completed_time = task.completed_at.strftime("%I:%M %p")
             lines.append(
-                f"[{created_time}] - {task.title} [done] (Completed at {completed_time})"
+                f"[{created_time}] - {task.title} [done] "
+                f"(Completed at {completed_time})"
             )
         else:
             lines.append(f"[{created_time}] - {task.title}")
@@ -135,5 +125,5 @@ def regenerate_logs(
 
 
 def generate_daily_log(db: Session, user):
-    today = datetime.utcnow().date()
+    today = utcnow_naive().date()
     return regenerate_logs(db, user, today, trigger_git=True)

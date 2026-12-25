@@ -13,11 +13,16 @@ This package contains the Next.js dashboard for Growlog.
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 The app runs at `http://localhost:3000`.
+
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_BASE_URL` to the
+backend API root, including `/api/v1`. This value is public and is embedded at
+build time. Run `npm run lint`, `npm run typecheck`, and `npm run build` before
+shipping changes.
 
 ## Notes
 

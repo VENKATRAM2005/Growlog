@@ -1,6 +1,9 @@
 import os
+import tempfile
 import unittest
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
 
 os.environ.setdefault("GROWLOG_DATABASE_URL", "sqlite:///:memory:")
 
@@ -15,6 +18,8 @@ from backend.routers.analytics import weekly_analytics
 from backend.routers.tasks import complete_task, create_tasks
 from backend.schemas.task import TaskCreateRequest
 from backend.services import task_service
+from backend.services.log_service import regenerate_logs
+from backend.utils.time import utcnow_naive
 
 
 class AnalyticsAndTasksTests(unittest.TestCase):
@@ -41,14 +46,14 @@ class AnalyticsAndTasksTests(unittest.TestCase):
         self.db.close()
 
     def test_weekly_analytics_bins_and_counts(self) -> None:
-        today = datetime.utcnow().date()
+        today = utcnow_naive().date()
 
         # Pending: arbitrary extra.
         pending_task = Task(
             title="Pending one",
             user_id=self.user.id,
             status=TaskStatus.PENDING,
-            created_at=datetime.utcnow(),
+            created_at=utcnow_naive(),
         )
         self.db.add(pending_task)
 
@@ -118,7 +123,7 @@ class AnalyticsAndTasksTests(unittest.TestCase):
             title="Ship metrics",
             user_id=self.user.id,
             status=TaskStatus.PENDING,
-            created_at=datetime.utcnow(),
+            created_at=utcnow_naive(),
         )
         self.db.add(task)
         self.db.commit()
@@ -156,6 +161,59 @@ class AnalyticsAndTasksTests(unittest.TestCase):
 
         self.assertEqual(result["tasks_created"], ["Deep Work", "Docs"])
         self.assertEqual(result["total_created"], 2)
+
+    def test_log_files_are_isolated_per_user(self) -> None:
+        second_user = User(
+            username="seconduser",
+            password_hash="x",
+            github_repo=None,
+        )
+        self.db.add(second_user)
+        self.db.commit()
+        self.db.refresh(second_user)
+
+        today = utcnow_naive().date()
+        self.db.add_all(
+            [
+                Task(
+                    title="First user's task",
+                    user_id=self.user.id,
+                    status=TaskStatus.PENDING,
+                    created_at=utcnow_naive(),
+                ),
+                Task(
+                    title="Second user's task",
+                    user_id=second_user.id,
+                    status=TaskStatus.PENDING,
+                    created_at=utcnow_naive(),
+                ),
+            ]
+        )
+        self.db.commit()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch("backend.services.log_service.BACKEND_DIR", temp_dir):
+                first_paths = regenerate_logs(
+                    self.db, self.user, today, trigger_git=False
+                )
+                second_paths = regenerate_logs(
+                    self.db, second_user, today, trigger_git=False
+                )
+
+            first_daily = Path(first_paths["daily"][0]).read_text(encoding="utf-8")
+            second_daily = Path(second_paths["daily"][0]).read_text(encoding="utf-8")
+
+        self.assertIn("First user's task", first_daily)
+        self.assertNotIn("Second user's task", first_daily)
+        self.assertIn("Second user's task", second_daily)
+        self.assertNotIn("First user's task", second_daily)
+        self.assertNotEqual(first_paths["daily"][0], second_paths["daily"][0])
+
+    def test_database_utc_timestamps_are_naive_utc(self) -> None:
+        timestamp = utcnow_naive()
+        self.assertIsNone(timestamp.tzinfo)
+        now_utc = datetime.now(UTC).replace(tzinfo=None)
+        self.assertLess(abs((now_utc - timestamp).total_seconds()), 1)
 
 
 if __name__ == "__main__":

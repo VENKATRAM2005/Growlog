@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
 import { Github, Link2, ShieldCheck } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ export default function SetupRepoPage() {
   const [repoUrl, setRepoUrl] = useState("")
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const token = localStorage.getItem("token")
@@ -48,6 +50,7 @@ async function handleSaveRepo() {
 
   try {
     await api.post("/set-repo", { repo_url: repoUrl })
+    await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
 
     setConnectedRepo(repoUrl)
     setSuccess("Repository connected successfully.")

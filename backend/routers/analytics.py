@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import calendar
-from datetime import date, datetime, timedelta, UTC
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
@@ -11,10 +11,11 @@ from backend.models.task import Task, TaskStatus
 from backend.schemas.analytics import (
     AnalyticsResponse,
     DashboardAnalyticsResponse,
-    MonthlyAnalyticsResponse,
     HeatmapDay,
+    MonthlyAnalyticsResponse,
 )
 from backend.utils.dependencies import get_current_user, get_db
+from backend.utils.time import utcnow_naive
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -118,7 +119,7 @@ def _current_streak(active: list[date]) -> int:
     if not active:
         return 0
 
-    today = datetime.utcnow().date()
+    today = utcnow_naive().date()
 
     if active[-1] == today:
         current = today
@@ -159,7 +160,7 @@ def weekly_analytics(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    today = datetime.utcnow().date()
+    today = utcnow_naive().date()
     days = [today - timedelta(days=i) for i in range(6, -1, -1)]
 
     pending_count = (
@@ -186,7 +187,7 @@ def monthly_analytics(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    today = datetime.utcnow().date()
+    today = utcnow_naive().date()
 
     _, last_day = calendar.monthrange(today.year, today.month)
 
@@ -225,7 +226,7 @@ def get_heatmap(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    end_day = datetime.utcnow().date()
+    end_day = utcnow_naive().date()
     start_day = end_day - timedelta(days=364)
 
     counts = _build_completed_counts(
@@ -246,7 +247,7 @@ def dashboard_analytics(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    today = datetime.utcnow().date()
+    today = utcnow_naive().date()
     today_start, today_end = _day_range_utc(today)
 
     today_completed = (

@@ -1,0 +1,8 @@
+target-version = "py311"
+line-length = 88
+[lint]
+select = ["E", "F", "I", "UP", "B", "DTZ"]
+# FastAPI Depends calls are intentionally declared as endpoint defaults.
+# Existing persistence uses naive UTC datetimes; changing them affects stored values.
+ignore = ["B008", "DTZ001", "DTZ003"]
+exclude = ["venv", "user_repos"]

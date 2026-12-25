@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,6 +12,7 @@ import { useWorkspaceSession } from "@/lib/use-workspace-session"
 
 export default function SettingsPage() {
   const session = useWorkspaceSession()
+  const queryClient = useQueryClient()
 
   const [repoUrl, setRepoUrl] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +35,7 @@ export default function SettingsPage() {
         repo_url: repoUrl,
       })
 
+      await queryClient.invalidateQueries({ queryKey: ["currentUser"] })
       setSuccess("Repository updated successfully.")
     } catch (err) {
       setError(getApiErrorMessage(err, "Failed to save repository."))

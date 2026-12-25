@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: growlog-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: sh backend/entrypoint.sh
+    healthCheckPath: /ready
+    envVars:
+      - key: GROWLOG_ENV
+        value: production
+      - key: GROWLOG_DATABASE_URL
+        sync: false
+      - key: GROWLOG_JWT_SECRET
+        generateValue: true
+      - key: GROWLOG_JWT_ALGORITHM
+        value: HS256
+      - key: GROWLOG_ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: GROWLOG_CORS_ORIGINS
+        sync: false
+      - key: GROWLOG_LOG_LEVEL
+        value: INFO
+      - key: GROWLOG_ENABLE_GIT_PUSH
+        value: "false"

@@ -2,8 +2,9 @@ import os
 import sys
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
+
+from alembic import context
 
 # Add project root to Python path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -12,11 +13,10 @@ if PROJECT_ROOT not in sys.path:
 
 
 # Import ALL models here
-from backend.config import DATABASE_URL
-from backend.database import Base
-
-import backend.models.user
-import backend.models.task
+import backend.models.task  # noqa: E402, F401
+import backend.models.user  # noqa: E402, F401
+from backend.config import DATABASE_URL  # noqa: E402
+from backend.database import Base  # noqa: E402
 
 config = context.config
 

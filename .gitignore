@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+venv/
+.venv/
 backend/venv/
 
 # Node / Next.js
@@ -17,12 +20,22 @@ frontend/*.tsbuildinfo
 backend/.env
 frontend/.env
 frontend/.env.*
+!backend/.env.example
+!frontend/.env.example
 
 # Local databases and generated artifacts
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
 logs/
 backend/logs/
 backend/user_repos/
+coverage/
+htmlcov/
+.coverage
 
 # OS/editor noise
 .DS_Store
