@@ -1,4 +1,12 @@
-# Growlog
+﻿# Growlog — Momentum OS
+
+[![CI](https://github.com/VENKATRAM2005/Growlog/actions/workflows/ci.yml/badge.svg)](https://github.com/VENKATRAM2005/Growlog/actions)
+![Tests](https://img.shields.io/badge/tests-24_passed-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+**[Live Demo](https://growlog-taupe.vercel.app)**
+
+![Growlog Preview](docs/screenshots/landing.png)
 
 Growlog is a task and productivity tracker. It supports account registration and login, task capture and completion, weekly/monthly/dashboard analytics, a completion heatmap, repository settings, and generated per-user logs. Optional GitHub pushes are disabled by default.
 
@@ -136,3 +144,4 @@ Git ignores local `.env` files (except the two safe examples), SQLite files, vir
 ## License
 
 Growlog is licensed under the MIT License. See [LICENSE](LICENSE).
+
